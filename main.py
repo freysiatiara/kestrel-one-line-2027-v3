@@ -26,11 +26,24 @@ ENTRY = (
 
 
 def main():
+    # Guard the gate before writing: the entry must be one line of
+    # 1-180 UTF-8 characters, no leading/trailing whitespace, so an
+    # invalid text can never reach the judge as a 0.
+    encoded = ENTRY.encode("utf-8")
+    if not 1 <= len(ENTRY) <= 180:
+        raise ValueError("entry must be 1-180 characters, got %d" % len(ENTRY))
+    if ENTRY.strip() != ENTRY or "\n" in ENTRY or "\r" in ENTRY:
+        raise ValueError("entry must be a single line with no padding")
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w",
-              encoding="utf-8", newline="") as handle:
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(ENTRY)
+    # Read back and verify the written bytes are exactly the entry:
+    # a silent truncation or encoding slip must fail loudly here.
+    with open(path, "rb") as handle:
+        if handle.read() != encoded:
+            raise ValueError("entry.txt does not match ENTRY byte for byte")
 
 
 if __name__ == "__main__":
